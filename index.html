@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Aspire Tower</title>
+<meta name="claude:search" content="Interactive 3D sales website for the Aspire Tower residential society. Visitors walk around the gate, sports court, cricket lawn, kids park, pool, parking and clubhouse with moving people and cars, click the tower to fly closer, click a floor to step inside a furnished flat in 360 degrees, and switch between morning, afternoon, evening and night. Uses sample flat data.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body data-stage="overview">
+<canvas id="cv" aria-label="3D view of the tower. Drag to look around, click to go closer."></canvas>
+<div id="shade"></div>
+<header>
+  <div class="brand"><strong id="pname">Aspire Tower</strong><span>Sample data</span></div>
+  <nav id="times" aria-label="Time of day">
+    <button data-t="morning">Morning</button><button data-t="noon">Afternoon</button><button data-t="evening">Evening</button><button data-t="night">Night</button>
+  </nav>
+</header>
+<aside id="panel" aria-live="polite"></aside>
+<button id="back" hidden>Back</button>
+<p id="hint"></p>
+<div id="doors" hidden></div>
+<dialog id="plan" aria-label="Floor plan"></dialog>
+<div id="tip" aria-hidden="true"></div>
+<div id="load"><strong>Aspire Tower</strong><span id="loadmsg">Loading the building</span><i><b id="bar"></b></i></div>
+<script src="flats-data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
