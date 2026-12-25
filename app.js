@@ -277,7 +277,8 @@ const SPOTS={gate:['Main gate',V(11,5.5,-83),V(0,4.6,-52)],lobby:['Lobby',V(6.5,
 let spot='';
 function toSpot(k){stage='society';spot=k;sel=null;leave();hiFloor(0);const[,p,t]=SPOTS[k],q=portrait()?t.clone().add(p.clone().sub(t).multiplyScalar(1.25)):p;flyTo(q,t,2200,()=>{ctl.autoRotate=!reduce&&k!=='lobby'},50);ui()}
 function toBuilding(f){const was=stage;stage='building';sel=null;leave();if(f)flr=f;const y=BY+(flr-1)*FH+1.6;const o=cam.position.clone().setY(0);if(o.length()<20&&was==='inside'){const q=frame(flr,0);}
- const a=was==='inside'&&lastOut?lastOut:o.normalize();flyTo(a.clone().multiplyScalar(portrait()?52:42).setY(y+7),V(0,y,0),1700);hiFloor(f?flr:0);preload();ui()}
+ const asp=innerWidth/innerHeight,dist=portrait()?(asp<.55?62:54):42;
+ const a=was==='inside'&&lastOut?lastOut:o.normalize();flyTo(a.clone().multiplyScalar(dist).setY(y+7),V(0,y,0),1700);hiFloor(f?flr:0);preload();ui()}
 let lastOut=null,walk=null;
 function leave(){ctl.autoRotate=false;walk=null;U.pk.value=0;pU.E.value.set(0,0,0);if(pU.o.value>0){pU.o.value=0;tower.visible=true;U.cut.value=1;if(lastIn){cam.position.copy(lastIn.c).addScaledVector(lastOut,9);ctl.target.copy(lastIn.c)}cam.fov=40;cam.updateProjectionMatrix()}ctl.enableZoom=true}
 let lastIn=null,token=0;
@@ -306,31 +307,46 @@ const planSrc={};function planURL(b){return planSrc[b]??=(async()=>{const k='pla
 function planSVG(f,big){const[x,y,w,h]=planBox(f),Y=v=>-v;return`<svg class="plan" viewBox="${x} ${-y-h} ${w} ${h}" role="group" aria-label="Floor plan of this ${f.bhk} BHK flat"><image data-plan="${Math.min(4,Math.max(2,f.bhk))}" x="${3.2-7.8}" y="${-3.7-7.8*.76}" width="15.6" height="${15.6*.76}"/>${roomsOf(f).map(k=>{const b=ROOMS[k].b,cx=(b[0]+b[2])/2,cy=-(b[1]+b[3])/2+.95;return`<g data-room="${k}" role="button" tabindex="0" aria-label="${ROOMS[k].n}" class="${k===room?'on':''}"><rect x="${b[0]}" y="${-b[3]}" width="${b[2]-b[0]}" height="${b[3]-b[1]}"/>${big?`<rect class="tag" x="${cx-(rn(k).length*.14+.18)}" y="${cy-.29}" width="${rn(k).length*.28+.36}" height=".58" rx=".12"/><text x="${cx}" y="${cy+.15}">${rn(k)}</text>`:''}</g>`}).join('')}<g id="me"><path d="M0 0L-.75-1.5A1.7 1.7 0 0 1 .75-1.5Z"/><circle r=".24"/></g></svg>`}
 function fillPlan(){document.querySelectorAll('image[data-plan]').forEach(i=>planURL(i.dataset.plan).then(u=>i.setAttribute('href',u)).catch(()=>{}))}
 async function goRoom(k){if(stage!=='inside'||k===room)return;const me=++token;room=k;closePlan();ui();$('#shade').style.opacity=1;try{await Promise.all([showPano(k,tname,true),new Promise(r=>setTimeout(r,260))])}catch(e){hint('This room could not load. Please try again.')}if(me===token){settle();auto=false;look.y=look.ty=Math.atan2(-pU.F.value.x,-pU.F.value.z)-ROOMS[k].a;look.p=look.tp=-.16;cam.fov=portrait()?86:ROOMS[k].f||74;cam.updateProjectionMatrix();$('#shade').style.opacity=0}}
-function openPlan(){const d=$('#plan');d.innerHTML=`<div><h2>Flat ${esc(sel.flat)}, ${sel.bhk} BHK</h2><button data-close>Close</button></div>${planSVG(sel,1)}<p>Choose a room to step inside. Sample layout, sizes are indicative.</p>`;fillPlan();d.showModal()}
+function openPlan(){const d=$('#plan'),R=roomsOf(sel);d.innerHTML=`<div class="plan-head"><h1 id="plan-title">Flat ${esc(sel.flat)}, ${sel.bhk} BHK</h1><button type="button" data-close autofocus>Close</button></div>${planSVG(sel,1)}<div class="plan-rooms" role="group" aria-label="Rooms">${R.map(k=>`<button type="button" data-room="${k}" aria-pressed="${k===room}">${rn(k)}</button>`).join('')}</div><p>Choose a room to step inside. Sample layout, sizes are indicative.</p>`;fillPlan();d.showModal()}
 const closePlan=()=>{const d=$('#plan');if(d.open)d.close()};
 const doorsEl=$('#doors'),dv=V(0,0,0);
 function doorsUI(){const L=stage==='inside'&&sel?Object.keys(ROOMS[room].d).filter(k=>roomsOf(sel).includes(k)):[];if(stage==='inside'&&room==='hall')for(const k of['bed3','bed4'])if(roomsOf(sel).includes(k))L.push(k);
- doorsEl.innerHTML=L.map(k=>`<button data-room="${k}">${rn(k)}</button>`).join('')}
-function doorsPos(){const on=stage==='inside'&&pU.o.value>0&&!walk;doorsEl.hidden=!on;if(!on)return;const R0=ROOMS[room],W=innerWidth,H=innerHeight,used=[];[...doorsEl.children].forEach((b,i)=>{const k=b.dataset.room,p=R0.d[k]||[3.2+i*.02,4.8],dx=p[0]-R0.c[0],dy=p[1]-R0.c[1],l=Math.hypot(dx,dy);dv.copy(pU.R.value).multiplyScalar(dx/l*5).addScaledVector(pU.F.value,dy/l*5);dv.y=-.35;dv.add(cam.position).project(cam);
-  let sx=(dv.x+1)/2*W,sy=(1-dv.y)/2*H;const vis=dv.z<1&&sx>50&&sx<W-50;while(used.some(u=>Math.abs(u[0]-sx)<150&&Math.abs(u[1]-sy)<50))sy+=52;if(vis)used.push([sx,sy]);b.style.transform=`translate(-50%,-50%) translate(${sx}px,${sy}px)`;b.style.visibility=vis?'visible':'hidden'});
+ doorsEl.innerHTML=L.map(k=>`<button type="button" data-room="${k}">${rn(k)}</button>`).join('')}
+function doorsPos(){const on=stage==='inside'&&pU.o.value>0&&!walk;doorsEl.hidden=!on;if(!on)return;
+ const R0=ROOMS[room],W=innerWidth,H=innerHeight,hdr=$('header'),pnl=$('#panel'),sheet=isSheetLayout();
+ const topSafe=(hdr?hdr.getBoundingClientRect().bottom:60)+36;
+ const botSafe=sheet&&pnl?Math.max(24,H-pnl.getBoundingClientRect().top+28):28;
+ const rightSafe=!sheet&&pnl&&!collapsed?Math.max(24,W-pnl.getBoundingClientRect().left+24):28;
+ const used=[],minGap=W<420?115:148;[...doorsEl.children].forEach((b,i)=>{const k=b.dataset.room,p=R0.d[k]||[3.2+i*.02,4.8],dx=p[0]-R0.c[0],dy=p[1]-R0.c[1],l=Math.hypot(dx,dy);dv.copy(pU.R.value).multiplyScalar(dx/l*5).addScaledVector(pU.F.value,dy/l*5);dv.y=-.35;dv.add(cam.position).project(cam);
+  let sx=(dv.x+1)/2*W,sy=(1-dv.y)/2*H;const vis=dv.z<1&&sx>56&&sx<W-rightSafe-40&&sy>topSafe&&sy<H-botSafe;
+  while(vis&&used.some(u=>Math.abs(u[0]-sx)<minGap&&Math.abs(u[1]-sy)<50))sy+=52;
+  const vis2=vis&&sy<H-botSafe;if(vis2)used.push([sx,sy]);b.style.transform=`translate(-50%,-50%) translate(${sx}px,${sy}px)`;b.style.visibility=vis2?'visible':'hidden'});
  const f=cam.getWorldDirection(dv),ang=Math.atan2(f.dot(pU.R.value),f.dot(pU.F.value))*180/Math.PI;document.querySelectorAll('#me').forEach(g=>g.setAttribute('transform',`translate(${R0.c[0]} ${-R0.c[1]}) rotate(${ang})`))}
 
 /* ---------- UI ---------- */
+const isSheetLayout=()=>innerWidth<=860&&!(innerHeight<=560&&innerWidth>innerHeight);
+let collapsed=false;
+const chevronSVG='<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>';
 const cnt=k=>FL.filter(f=>f.status===k).length, esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const tapw=matchMedia('(pointer:coarse)').matches?'Tap':'Click',css=k=>`--c:var(--${k})`;
-const spots=()=>`<div class="spots">${Object.entries(SPOTS).map(([k,v])=>`<button data-spot="${k}" aria-pressed="${stage==='society'&&spot===k}">${v[0]}</button>`).join('')}</div>`;
-function ui(){document.body.dataset.stage=stage;$('#back').hidden=stage==='overview';$('#back').textContent=stage==='inside'?'Back to building':'Full view';let h='';
- if(stage==='overview'){h=`<h1>Tower ${esc(P.tower)}</h1><p>${FLOORS} floors, ${FL.length} flats</p><div class="sts">`+Object.keys(KEY).map(k=>`<button class="st" style="${css(k)}" data-filter="${k}" aria-pressed="${filter===k}">${KEY[k][0]}<b>${cnt(k)}</b></button>`).join('')+`</div><button class="wide main" data-go="b">Go to building</button><h2>Walk around the society</h2>${spots()}`;hint(tapw+' the building to go closer')}
- if(stage==='society'){h=`<h1>${SPOTS[spot][0]}</h1><p>Drag to look around, scroll to move in or out.</p>${spots()}<button class="wide main" data-go="b">Go to building</button>`;hint('')}
- if(stage==='building'){h=`<h1>Choose a floor</h1><p>${tapw} a floor on the building, or pick a number.</p><div class="floors"><button class="lob" data-spot="lobby">Lobby</button>${Array.from({length:FLOORS},(_,i)=>`<button data-floor="${i+1}" aria-label="Floor ${i+1}">${i+1}</button>`).join('')}</div><h2>Show on building</h2>`+`<div class="row">${Object.keys(KEY).map(k=>`<button data-filter="${k}" aria-pressed="${filter===k}">${KEY[k][0]}</button>`).join('')}</div>`;hint(tapw+' a floor to step inside')}
- if(stage==='inside'){const f=sel;h=`<h1>Flat ${esc(f.flat)}</h1><p><span class="dot" style="${css(f.status)}">${KEY[f.status][0]}</span></p>
-  ${planSVG(f)}<button class="wide" data-plan-open>Open full plan</button><div class="rooms">${roomsOf(f).map(k=>`<button data-room="${k}" aria-pressed="${k===room}">${rn(k)}</button>`).join('')}</div>
+const spots=()=>`<div class="spots">${Object.entries(SPOTS).map(([k,v])=>`<button type="button" data-spot="${k}" aria-pressed="${stage==='society'&&spot===k}">${v[0]}</button>`).join('')}</div>`;
+function panelShell(title,sub,body){
+ const lbl=collapsed?'Show':'Hide';
+ return`<div class="panel-head"><div class="panel-title"><h1>${title}</h1>${sub?`<p class="subtitle">${sub}</p>`:''}</div><button type="button" class="panel-toggle" data-toggle-panel aria-expanded="${!collapsed}" aria-controls="panel-body" aria-label="${collapsed?'Show details':'Hide details'}"><span class="lbl">${lbl}</span>${chevronSVG}</button></div><div class="panel-body" id="panel-body">${body}</div>`}
+function setCollapsed(v){collapsed=!!v;document.body.classList.toggle('panel-collapsed',collapsed);const t=$('[data-toggle-panel]');if(t){t.setAttribute('aria-expanded',String(!collapsed));t.setAttribute('aria-label',collapsed?'Show details':'Hide details');const l=t.querySelector('.lbl');if(l)l.textContent=collapsed?'Show':'Hide'}size()}
+function ui(){document.body.dataset.stage=stage;$('#back').hidden=stage==='overview';$('#back').textContent=stage==='inside'?'Back to building':'Full view';let title='',sub='',body='';
+ if(stage==='overview'){title=`Tower ${esc(P.tower)}`;sub=`${FLOORS} floors, ${FL.length} flats`;body=`<div class="sts">`+Object.keys(KEY).map(k=>`<button type="button" class="st" style="${css(k)}" data-filter="${k}" aria-pressed="${filter===k}">${KEY[k][0]}<b>${cnt(k)}</b></button>`).join('')+`</div><button type="button" class="wide main" data-go="b">Go to building</button><h2>Walk around the society</h2>${spots()}`;hint(tapw+' the building to go closer')}
+ if(stage==='society'){title=SPOTS[spot][0];sub='Drag to look around, pinch or scroll to zoom.';body=`${spots()}<button type="button" class="wide main" data-go="b">Go to building</button>`;hint('')}
+ if(stage==='building'){title='Choose a floor';sub=`${tapw} a floor on the building, or pick a number.`;body=`<div class="floors"><button type="button" class="lob" data-spot="lobby">Lobby</button>${Array.from({length:FLOORS},(_,i)=>`<button type="button" data-floor="${i+1}" aria-label="Floor ${i+1}">${i+1}</button>`).join('')}</div><h2>Show on building</h2>`+`<div class="row">${Object.keys(KEY).map(k=>`<button type="button" data-filter="${k}" aria-pressed="${filter===k}">${KEY[k][0]}</button>`).join('')}</div>`;hint(tapw+' a floor to step inside')}
+ if(stage==='inside'){const f=sel;title=`Flat ${esc(f.flat)}`;sub=`<span class="dot" style="${css(f.status)}">${KEY[f.status][0]}</span>`;
+  body=`${planSVG(f)}<button type="button" class="wide" data-plan-open>Open full plan</button><div class="rooms">${roomsOf(f).map(k=>`<button type="button" data-room="${k}" aria-pressed="${k===room}">${rn(k)}</button>`).join('')}</div>
   <dl><div><dt>Layout</dt><dd>${f.bhk} BHK</dd></div><div><dt>Carpet area</dt><dd>${f.area} m²</dd></div><div><dt>Price</dt><dd>₹ ${f.price.toFixed(2)} Cr</dd></div><div><dt>Facing</dt><dd>${esc(f.facing)}</dd></div></dl>
-  <h2>Flats on floor ${f.floor}</h2><div class="row">${[0,1,2,3].map(u=>flatAt(f.floor,u)).filter(Boolean).map(x=>`<button data-flat="${x.flat}" aria-pressed="${x===f}">${x.flat}</button>`).join('')}</div>
-  <div class="row" style="margin-top:6px"><button data-step="-1" ${f.floor<2?'disabled':''}>Floor down</button><button data-step="1" ${f.floor>=FLOORS?'disabled':''}>Floor up</button></div>
-  ${f.status==='sold'?'':`<button class="wide main" data-enq>${P.whatsapp?'Enquire on WhatsApp':'Copy enquiry text'}</button>`}<p style="margin:12px 0 0;font-size:13px">Sample interior and layout. The view outside changes with the floor and side.</p>`}
- $('#panel').innerHTML=h;if(stage==='inside')fillPlan();doorsUI()}
+  <h2>Flats on floor ${f.floor}</h2><div class="row">${[0,1,2,3].map(u=>flatAt(f.floor,u)).filter(Boolean).map(x=>`<button type="button" data-flat="${x.flat}" aria-pressed="${x===f}">${x.flat}</button>`).join('')}</div>
+  <div class="row" style="margin-top:6px"><button type="button" data-step="-1" ${f.floor<2?'disabled':''}>Floor down</button><button type="button" data-step="1" ${f.floor>=FLOORS?'disabled':''}>Floor up</button></div>
+  ${f.status==='sold'?'':`<button type="button" class="wide main" data-enq>${P.whatsapp?'Enquire on WhatsApp':'Copy enquiry text'}</button>`}<p class="note">Sample interior and layout. The view outside changes with the floor and side.</p>`}
+ $('#panel').innerHTML=panelShell(title,sub,body);if(stage==='inside')fillPlan();doorsUI();updateOffset()}
 $('#panel').addEventListener('click',async e=>{const b=e.target.closest('button,[data-room]');if(!b)return;const d=b.dataset;
+ if('togglePanel'in d){setCollapsed(!collapsed);return}
  if(d.filter){setFilter(filter===d.filter?'':d.filter);ui()}else if(d.go)toBuilding();else if(d.spot)toSpot(d.spot);else if(d.floor)enterFloor(+d.floor);else if(d.flat)toInside(d.flat);
  else if(d.step)toInside(`${sel.floor+ +d.step}${sel.flat.slice(-2)}`);
  else if(d.room)goRoom(d.room);else if('planOpen'in d)openPlan();
@@ -340,7 +356,8 @@ $('#panel').addEventListener('pointerover',e=>{const f=e.target.dataset?.floor;i
 function enterFloor(f,p){let u=3;const d=(p||cam.position).clone().applyAxisAngle(V(0,1,0),-(f-1)*TW);u=(d.z>0?2:0)+(d.x>0?1:0);toInside(`${f}0${u+1}`)}
 const roomKey=e=>{const g=e.target.closest('g[data-room]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();goRoom(g.dataset.room)}};$('#panel').addEventListener('keydown',roomKey);$('#plan').addEventListener('keydown',roomKey);
 doorsEl.addEventListener('click',e=>{const b=e.target.closest('button');if(b)goRoom(b.dataset.room)});
-$('#plan').addEventListener('click',e=>{const g=e.target.closest('[data-room]');if(g){if(g.dataset.room===room)closePlan();else goRoom(g.dataset.room)}else if(e.target.closest('[data-close]')||e.target===e.currentTarget)closePlan()});
+$('#plan').addEventListener('click',e=>{const g=e.target.closest('[data-room]');if(g){if(g.dataset.room===room)closePlan();else goRoom(g.dataset.room)}else if(e.target.closest('[data-close]'))closePlan()});
+if(!('closedBy'in HTMLDialogElement.prototype)){const dlg=$('#plan');let out=false;const isOut=e=>{const r=dlg.getBoundingClientRect();return e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom};dlg.addEventListener('pointerdown',e=>{out=isOut(e)});dlg.addEventListener('pointerup',e=>{if(out&&isOut(e))dlg.close()})}
 $('#back').onclick=()=>{token++;$('#shade').style.opacity=0;stage==='inside'?toBuilding(flr):toOverview()};
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#plan').open&&stage!=='overview')$('#back').click()});
 /* time switch */
@@ -353,14 +370,19 @@ function apply(){scene.fog.density=now.fog;scene.fog.color.copy(now.hor2).lerp(n
 
 /* ---------- picking ---------- */
 const ray=new THREE.Raycaster(),mp=new THREE.Vector2();const pick=e=>{mp.set(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(mp,cam);return ray.intersectObjects(pickG.children,false)[0]};
-let dn=null;const tip=$('#tip');
-cv.addEventListener('pointerdown',e=>{dn={x:e.clientX,y:e.clientY,ly:look.ty,lp:look.tp};auto=false;ctl.autoRotate=false;look.ty=look.y;look.tp=look.p;dn.ly=look.y;dn.lp=look.p;if(stage==='inside')cv.setPointerCapture(e.pointerId)});
+let dn=null,pinch0=0,fov0=74;const pts2=new Map();const tip=$('#tip');
+const pinchDist=()=>{const v=[...pts2.values()];return v.length>=2?Math.hypot(v[0].x-v[1].x,v[0].y-v[1].y):0};
+cv.addEventListener('pointerdown',e=>{if(stage==='inside'){pts2.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.setPointerCapture(e.pointerId);if(pts2.size===2){pinch0=pinchDist();fov0=cam.fov;dn=null;return}}
+ dn={x:e.clientX,y:e.clientY,ly:look.ty,lp:look.tp};auto=false;ctl.autoRotate=false;look.ty=look.y;look.tp=look.p;dn.ly=look.y;dn.lp=look.p});
 cv.addEventListener('pointermove',e=>{
- if(stage==='inside'){if(dn){const k=cam.fov/innerHeight*Math.PI/180*1.15;look.ty=dn.ly+(e.clientX-dn.x)*k;look.tp=clamp(dn.lp+(e.clientY-dn.y)*k,-1.1,1.1)}tip.style.opacity=0;return}
+ if(stage==='inside'){
+  if(pts2.has(e.pointerId))pts2.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(pts2.size>=2&&pinch0>0){const d=pinchDist();if(d>0){cam.fov=clamp(fov0*(pinch0/d),38,95);cam.updateProjectionMatrix()}tip.style.opacity=0;return}
+  if(dn){const k=cam.fov/innerHeight*Math.PI/180*1.15;look.ty=dn.ly+(e.clientX-dn.x)*k;look.tp=clamp(dn.lp+(e.clientY-dn.y)*k,-1.1,1.1)}tip.style.opacity=0;return}
  if(dn||fly||e.pointerType!=='mouse'){tip.style.opacity=0;return}const h=pick(e);cv.style.cursor=h?'pointer':'grab';const f=h?.object.userData.f;hiFloor(stage==='building'?f:0);
  if(h){tip.textContent=!f?'Lobby':stage!=='building'?`${P.name} ${P.tower}`:`Floor ${f}, ${FL.filter(x=>x.floor===f&&x.status==='available').length} available`;tip.style.transform=`translate(${Math.min(e.clientX+16,innerWidth-190)}px,${e.clientY+16}px)`}tip.style.opacity=h?1:0});
-addEventListener('pointerup',e=>{const d=dn;dn=null;if(!d||e.target!==cv||fly||stage==='inside'||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;const h=pick(e);tip.style.opacity=0;if(!h){return}if(!h.object.userData.f)toSpot('lobby');else if(stage==='overview'||stage==='society')toBuilding();else enterFloor(h.object.userData.f,h.point)});
-addEventListener('pointercancel',()=>dn=null);
+addEventListener('pointerup',e=>{pts2.delete(e.pointerId);if(pts2.size<2)pinch0=0;const d=dn;dn=null;if(!d||e.target!==cv||fly||stage==='inside'||Math.hypot(e.clientX-d.x,e.clientY-d.y)>6)return;const h=pick(e);tip.style.opacity=0;if(!h){return}if(!h.object.userData.f)toSpot('lobby');else if(stage==='overview'||stage==='society')toBuilding();else enterFloor(h.object.userData.f,h.point)});
+addEventListener('pointercancel',e=>{pts2.delete(e.pointerId);if(pts2.size<2)pinch0=0;dn=null});
 cv.addEventListener('wheel',e=>{if(stage==='inside'){e.preventDefault();cam.fov=clamp(cam.fov+e.deltaY*.03,35,90);cam.updateProjectionMatrix()}},{passive:false});
 
 /* ---------- post ---------- */
@@ -369,9 +391,21 @@ let ao=null;if(!small){ao=new GTAOPass(scene,cam,4,4);ao.updateGtaoMaterial({rad
 const bloom=new UnrealBloomPass(new THREE.Vector2(4,4),.2,.5,1);comp.addPass(bloom);comp.addPass(new OutputPass());
 let pr=Math.min(devicePixelRatio||1,small?1.6:1.5);
 const room360=()=>stage==='inside'&&pU.o.value>0&&!walk;
-function size(){const w=innerWidth,h=innerHeight,in3=room360();renderer.setPixelRatio(in3?Math.min(devicePixelRatio||1,2):pr);renderer.setSize(w,h,false);comp.setPixelRatio(in3?Math.min(pr,1):pr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
- if(w>760)cam.setViewOffset(w,h,stage==='inside'?0:w*.09,0,w,h);else cam.setViewOffset(w,h,0,stage==='inside'?0:h*(stage==='overview'?.075:.12),w,h)}
+let lastW=0,lastH=0,lastIn3=null,lastPR=0,lastOx=-1,lastOy=-1,lastOffSt='';
+function updateOffset(){const w=innerWidth,h=innerHeight,shortLand=h<=560&&w>h,sheet=isSheetLayout();
+ if(collapsed&&!sheet&&!shortLand){collapsed=false;document.body.classList.remove('panel-collapsed')}
+ if(stage==='inside'){if(lastOx!==0||lastOy!==0||lastOffSt!==stage){lastOx=0;lastOy=0;lastOffSt=stage;cam.clearViewOffset()}return}
+ const pnl=$('#panel'),r=pnl?pnl.getBoundingClientRect():null;
+ const ox=sheet?0:Math.round(r&&!collapsed?Math.min(r.width*0.42,w*0.16):0);
+ const oy=sheet?Math.round(r&&!collapsed?Math.min(r.height*0.36,h*0.18):0):0;
+ if(ox!==lastOx||oy!==lastOy||lastOffSt!==stage||w!==lastW||h!==lastH){lastOx=ox;lastOy=oy;lastOffSt=stage;cam.setViewOffset(w,h,ox,oy,w,h)}}
+function size(){const w=innerWidth,h=innerHeight,in3=room360(),dpr=in3?Math.min(devicePixelRatio||1,2):pr;
+ const resized=w!==lastW||h!==lastH||in3!==lastIn3||dpr!==lastPR;
+ if(resized){lastW=w;lastH=h;lastIn3=in3;lastPR=dpr;lastOx=-1;lastOy=-1;renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);comp.setPixelRatio(in3?Math.min(pr,1):pr);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix()}
+ updateOffset()}
 addEventListener('resize',size);
+addEventListener('orientationchange',()=>setTimeout(size,150));
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{if(innerWidth!==lastW||innerHeight!==lastH)size()});
 
 /* ---------- loop ---------- */
 let ppl0=0,last=performance.now(),slow=0,frames=0,lvl=0,vs='';

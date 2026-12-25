@@ -12,17 +12,21 @@
 <body data-stage="overview">
 <canvas id="cv" aria-label="3D view of the tower. Drag to look around, click to go closer."></canvas>
 <div id="shade"></div>
-<header>
-  <div class="brand"><strong id="pname">Aspire Tower</strong><span>Sample data</span></div>
-  <nav id="times" aria-label="Time of day">
-    <button data-t="morning">Morning</button><button data-t="noon">Afternoon</button><button data-t="evening">Evening</button><button data-t="night">Night</button>
-  </nav>
-</header>
-<aside id="panel" aria-live="polite"></aside>
-<button id="back" hidden>Back</button>
-<p id="hint"></p>
+<div class="top-chrome">
+  <header>
+    <div class="brand"><strong id="pname">Aspire Tower</strong><span>Sample data</span></div>
+    <nav id="times" aria-label="Time of day">
+      <button type="button" data-t="morning">Morning</button><button type="button" data-t="noon">Afternoon</button><button type="button" data-t="evening">Evening</button><button type="button" data-t="night">Night</button>
+    </nav>
+  </header>
+  <div class="subbar">
+    <button type="button" id="back" hidden>Back</button>
+    <p id="hint"></p>
+  </div>
+</div>
+<aside id="panel" aria-live="polite" aria-label="Building controls"></aside>
 <div id="doors" hidden></div>
-<dialog id="plan" aria-label="Floor plan"></dialog>
+<dialog id="plan" closedby="any" aria-labelledby="plan-title"></dialog>
 <div id="tip" aria-hidden="true"></div>
 <div id="load"><strong>Aspire Tower</strong><span id="loadmsg">Loading the building</span><i><b id="bar"></b></i></div>
 <script src="flats-data.js"></script>
